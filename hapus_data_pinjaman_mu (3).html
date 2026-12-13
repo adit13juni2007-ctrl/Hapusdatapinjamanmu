@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hapus Data Pinjaman mu - Layanan Manajemen & Penghapusan Data Pinjaman</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#334155'
+            },
+            dana: {
+              light: '#008CEB',
+              dark: '#0066CC'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom scrollbar untuk tabel horizontal pada layar kecil */
+    .table-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 left-5 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- HEADER & NAVIGASI ATAS -->
+  <header class="bg-[#0F172A] text-white sticky top-0 z-30 shadow-md border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 sm:px-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Brand Logo & Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-[#10B981] flex items-center justify-center shadow-lg shadow-emerald-950/50 shrink-0">
+            <i data-lucide="database-zap" class="w-6 h-6 text-white"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 id="headerBrandTitle" class="text-base sm:text-lg font-bold tracking-tight text-white truncate">
+                Hapus Data Pinjaman mu
+              </h1>
+              <span id="ownerBadge" class="hidden inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/30">
+                Milik Anda
+              </span>
+            </div>
+            <p id="headerBrandSubtitle" class="text-xs text-slate-300 truncate">
+              Layanan Manajemen &amp; Penghapusan Data Pinjaman
+            </p>
+          </div>
+        </div>
+
+        <!-- Action Buttons: Mode Admin, Pengaturan Pemilik, Reset -->
+        <div class="flex items-center gap-2 self-start sm:self-auto">
+          <button
+            id="btnToggleAdmin"
+            type="button"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all duration-200 bg-amber-500/10 text-amber-300 border-amber-500/40 hover:bg-amber-500/20 active:scale-95"
+          >
+            <i id="iconAdminLock" data-lucide="lock" class="w-3.5 h-3.5"></i>
+            <span id="textAdminMode">Mode Admin</span>
+          </button>
+
+          <button
+            id="btnOpenSettings"
+            type="button"
+            title="Pengaturan Pemilik Web (DANA, WA, Branding)"
+            class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 transition-all active:scale-95"
+          >
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <span>Atur Akun Saya</span>
+          </button>
+
+          <button
+            id="btnResetData"
+            type="button"
+            title="Muat Ulang / Reset ke Data Contoh Awal"
+            class="p-2 rounded-xl bg-slate-800/90 text-slate-300 border border-slate-700 hover:bg-slate-700 hover:text-white transition-all active:scale-95"
+          >
+            <i data-lucide="rotate-cw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:px-6 space-y-6">
+
+    <!-- PANEL PENGATURAN PEMILIK (Muncul saat Mode Admin Aktif / Diklik) -->
+    <section id="ownerAdminBanner" class="hidden bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 sm:p-5 shadow-sm animate-slide-up">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-amber-950">Mode Admin / Pemilik Situs Aktif</h2>
+            <p class="text-xs text-amber-800 mt-0.5">
+              Anda dapat menghapus data pinjaman, mereset database lokal, dan menyesuaikan nomor DANA, nomor WhatsApp konfirmasi, serta nama layanan agar sepenuhnya menjadi milik Anda.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="openSettingsModal()"
+          class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm transition-all shrink-0"
+        >
+          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+          <span>Ubah Nomor DANA &amp; WA Saya</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- HERO & RINGKASAN STATISTIK -->
+    <section class="space-y-4">
+      <div>
+        <h2 id="heroTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          Hapus Data Pinjaman mu
+        </h2>
+        <p id="heroSubtitle" class="text-sm text-slate-500 mt-1.5 leading-relaxed">
+          Kelola pengajuan penghapusan data pinjaman, pantau skema nominal &amp; biaya, serta hapus data secara aman.
+        </p>
+      </div>
+
+      <!-- Tombol Hapus Semua Data -->
+      <div>
+        <button
+          id="btnDeleteAll"
+          type="button"
+          class="w-full py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-semibold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.99] shadow-xs"
+        >
+          <i data-lucide="flame" class="w-4 h-4 text-rose-600"></i>
+          <span>Hapus Semua Data</span>
+        </button>
+      </div>
+
+      <!-- 4 Kartu Statistik Real-time -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <!-- Card 1: Total Data Pinjaman -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">TOTAL DATA PINJAMAN</p>
+            <p id="statTotalData" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">4</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+            <i data-lucide="layers" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <!-- Card 2: Total Nominal Aktif -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">TOTAL NOMINAL AKTIF</p>
+            <p id="statTotalNominal" class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1">Rp 9.500.000</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <i data-lucide="banknote" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <!-- Card 3: Total Biaya / Potongan -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">TOTAL BIAYA / POTONGAN</p>
+            <p id="statTotalBiaya" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-1">Rp 750.000</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+            <i data-lucide="wallet" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <!-- Card 4: Terpilih / Dihapus -->
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs flex items-center justify-between">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">TERPILIH / DIHAPUS</p>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <p id="statSelectedDeleted" class="text-xl sm:text-2xl font-extrabold text-rose-600">0 / 0</p>
+              <span class="text-[11px] text-slate-400 font-medium">item</span>
+            </div>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+            <i data-lucide="trash-2" class="w-5 h-5"></i>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FORMULIR PENGAJUAN ORDER & PEMBAYARAN -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+      <!-- Header Kartu Gelap -->
+      <div class="bg-[#0F172A] text-white p-5 sm:p-6">
+        <div class="flex items-start gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="file-plus-2" class="w-5 h-5"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-lg font-bold text-white leading-snug">Formulir Pengajuan Order</h3>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              Isi data pemesan, pilih nominal paket, dan lampirkan foto catatan/lampiran umum (bukan KTP).
+            </p>
+            <div class="pt-1">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-slate-800/90 text-emerald-400 border border-slate-700">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                Siap Diproses
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Body -->
+      <form id="orderForm" class="p-5 sm:p-6 space-y-6" novalidate>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Nama Pemesan -->
+          <div>
+            <label for="inputNama" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+              NAMA PEMESAN <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="text"
+              id="inputNama"
+              required
+              placeholder="Contoh: Rina Marlina"
+              class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+            />
+          </div>
+
+          <!-- Nomor WhatsApp -->
+          <div>
+            <label for="inputWa" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+              NOMOR WHATSAPP <span class="text-rose-500">*</span>
+            </label>
+            <input
+              type="tel"
+              id="inputWa"
+              required
+              placeholder="Contoh: 081234567890"
+              class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+            />
+          </div>
+        </div>
+
+        <!-- Kategori Pinjaman -->
+        <div>
+          <label for="inputKategori" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2">
+            KATEGORI PINJAMAN
+          </label>
+          <div class="relative">
+            <select
+              id="inputKategori"
+              class="w-full appearance-none px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-800 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all pr-10"
+            >
+              <option value="Pinjaman Tunai">Pinjaman Tunai</option>
+              <option value="Pinjaman Usaha">Pinjaman Usaha</option>
+              <option value="Cicilan Barang">Cicilan Barang</option>
+              <option value="Dana Darurat">Dana Darurat</option>
+            </select>
+            <i data-lucide="chevrons-up-down" class="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </div>
+        </div>
+
+        <!-- Pilih Skema Nominal Pinjaman & Biaya / Potongan -->
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-2.5">
+            PILIH SKEMA NOMINAL PINJAMAN &amp; BIAYA / POTONGAN
+          </label>
+          <div id="packageOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Paket 1 -->
+            <label class="package-card cursor-pointer relative flex items-center justify-between p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50/40 transition-all">
+              <div class="flex items-center gap-3">
+                <input
+                  type="radio"
+                  name="paketSkema"
+                  value="0"
+                  checked
+                  class="w-4 h-4 text-blue-600 accent-blue-600 cursor-pointer"
+                />
+                <div>
+                  <p class="text-sm sm:text-base font-bold text-slate-900">Rp 500.000</p>
+                  <p class="text-xs text-slate-500">Paket 500 Ribu</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">
+                Rp 50.000
+              </span>
+            </label>
+
+            <!-- Paket 2 -->
+            <label class="package-card cursor-pointer relative flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 transition-all">
+              <div class="flex items-center gap-3">
+                <input
+                  type="radio"
+                  name="paketSkema"
+                  value="1"
+                  class="w-4 h-4 text-blue-600 accent-blue-600 cursor-pointer"
+                />
+                <div>
+                  <p class="text-sm sm:text-base font-bold text-slate-900">Rp 1.500.000</p>
+                  <p class="text-xs text-slate-500">Paket 1 Juta 500 Ribu</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">
+                Rp 150.000
+              </span>
+            </label>
+
+            <!-- Paket 3 -->
+            <label class="package-card cursor-pointer relative flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 transition-all">
+              <div class="flex items-center gap-3">
+                <input
+                  type="radio"
+                  name="paketSkema"
+                  value="2"
+                  class="w-4 h-4 text-blue-600 accent-blue-600 cursor-pointer"
+                />
+                <div>
+                  <p class="text-sm sm:text-base font-bold text-slate-900">Rp 2.500.000</p>
+                  <p class="text-xs text-slate-500">Paket 2 Juta 500 Ribu</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">
+                Rp 200.000
+              </span>
+            </label>
+
+            <!-- Paket 4 -->
+            <label class="package-card cursor-pointer relative flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 transition-all">
+              <div class="flex items-center gap-3">
+                <input
+                  type="radio"
+                  name="paketSkema"
+                  value="3"
+                  class="w-4 h-4 text-blue-600 accent-blue-600 cursor-pointer"
+                />
+                <div>
+                  <p class="text-sm sm:text-base font-bold text-slate-900">Rp 5.000.000</p>
+                  <p class="text-xs text-slate-500">Paket 5 Juta</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-bold shrink-0">
+                Rp 350.000
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Unggah Foto Lampiran Order -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+              UNGGAH FOTO LAMPIRAN ORDER <span class="text-rose-500">*</span>
+            </label>
+            <span id="attachmentCountLabel" class="text-xs font-medium text-slate-500">0 foto dipilih</span>
+          </div>
+
+          <div
+            id="dropzoneAttachment"
+            class="border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-slate-50/60 hover:bg-emerald-50/20 rounded-2xl p-6 text-center cursor-pointer transition-all"
+          >
+            <input
+              type="file"
+              id="inputAttachmentFile"
+              accept="image/jpeg,image/png,image/webp"
+              class="hidden"
+            />
+
+            <!-- Placeholder Upload -->
+            <div id="attachmentPlaceholder" class="flex flex-col items-center">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-100/80 text-emerald-600 flex items-center justify-center mb-3">
+                <i data-lucide="image-plus" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-800">
+                Tarik &amp; lepas foto ke sini, atau
+                <span class="text-emerald-600 underline decoration-emerald-500 underline-offset-2">pilih file gambar</span>
+              </p>
+              <p class="text-xs text-slate-500 mt-1.5 max-w-md leading-relaxed">
+                Hanya foto catatan/lampiran umum (JPG, PNG, WEBP). Harap tidak mengunggah foto KTP atau dokumen identitas pribadi.
+              </p>
+            </div>
+
+            <!-- Preview Gambar Lampiran -->
+            <div id="attachmentPreviewContainer" class="hidden flex flex-col items-center gap-3">
+              <div class="relative inline-block">
+                <img
+                  id="attachmentPreviewImg"
+                  src=""
+                  alt="Pratinjau Lampiran Order"
+                  class="max-h-48 rounded-xl border border-slate-200 shadow-sm object-contain bg-white"
+                />
+                <button
+                  type="button"
+                  id="btnRemoveAttachment"
+                  title="Hapus foto lampiran"
+                  class="absolute -top-2.5 -right-2.5 w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center shadow-md hover:bg-rose-700 transition-colors"
+                >
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p id="attachmentFileName" class="text-xs font-medium text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- KARTU PEMBAYARAN TRANSFER DANA & KONFIRMASI WHATSAPP -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-4 sm:p-5 space-y-4">
+          <!-- Kartu Gradasi Biru DANA -->
+          <div class="rounded-2xl bg-gradient-to-br from-[#008CEB] to-[#0066CC] text-white p-5 shadow-lg shadow-blue-600/20">
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2.5">
+                <span class="px-3 py-1 rounded-full bg-white text-[#0077D6] font-extrabold text-xs tracking-wide shadow-xs">
+                  DANA
+                </span>
+                <span class="text-xs sm:text-sm font-semibold text-white/95 leading-tight">
+                  Pembayaran Transfer
+                </span>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-medium text-white">
+                E-Wallet Resmi
+              </span>
+            </div>
+
+            <!-- Box Nomor DANA -->
+            <div class="rounded-xl bg-white/10 border border-white/20 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-blue-100">NOMOR DANA</p>
+                <p id="displayDanaNumber" class="text-lg sm:text-xl font-extrabold tracking-wide text-white mt-0.5 truncate">
+                  083180323827
+                </p>
+                <p id="displayDanaOwnerName" class="text-[11px] text-blue-100/90 mt-0.5">
+                  A/N Admin Layanan Resmi
+                </p>
+              </div>
+              <button
+                type="button"
+                id="btnCopyDana"
+                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-[#0066CC] font-bold text-xs shadow-sm transition-all active:scale-95 shrink-0"
+              >
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Salin Nomor</span>
+              </button>
+            </div>
+
+            <!-- Nominal Transfer Paket -->
+            <div class="mt-4 pt-3.5 border-t border-white/15 flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-medium text-blue-100">Nominal Transfer Paket:</span>
+              <span id="displayTransferAmount" class="text-lg sm:text-xl font-extrabold text-amber-300">
+                Rp 50.000
+              </span>
+            </div>
+          </div>
+
+          <!-- Lampiran Bukti Transfer (Opsional) -->
+          <div class="bg-white rounded-xl border border-slate-200 p-4 space-y-3">
+            <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-800">
+              <i data-lucide="receipt" class="w-4 h-4 text-[#008CEB]"></i>
+              <span>Lampiran Bukti Transfer (Opsional)</span>
+            </div>
+
+            <div class="border border-dashed border-slate-300 rounded-xl p-3 flex items-center justify-between gap-3 bg-slate-50/50">
+              <input
+                type="file"
+                id="inputProofFile"
+                accept="image/jpeg,image/png,image/webp"
+                class="hidden"
+              />
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="proofThumbBox" class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 overflow-hidden border border-sky-100">
+                  <i data-lucide="cloud-upload" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <p id="proofFileName" class="text-xs font-semibold text-slate-700 truncate">
+                    Unggah gambar bukti transfer...
+                  </p>
+                  <p class="text-[11px] text-slate-400">JPG, PNG, WEBP</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  id="btnRemoveProof"
+                  class="hidden px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50"
+                >
+                  Hapus
+                </button>
+                <button
+                  type="button"
+                  id="btnSelectProof"
+                  class="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 shadow-2xs transition-all"
+                >
+                  Pilih
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Checkbox Buka WhatsApp Konfirmasi -->
+          <label class="flex items-start gap-3 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              id="checkOpenWa"
+              checked
+              class="mt-0.5 w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer shrink-0"
+            />
+            <span class="text-xs sm:text-sm text-slate-700 leading-snug">
+              Buka WhatsApp konfirmasi ke <strong id="displayWaTargetNumber" class="text-slate-900 font-bold">083180323827</strong> setelah order disimpan
+            </span>
+          </label>
+
+          <!-- Ringkasan Nominal & Biaya -->
+          <div class="pt-2 space-y-2 border-t border-slate-200">
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-slate-500 font-medium">Nominal Pinjaman:</span>
+              <span id="summaryNominalPinjaman" class="font-bold text-slate-900">Rp 500.000</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600">BIAYA / POTONGAN:</span>
+              <span id="summaryBiayaPotongan" class="text-lg sm:text-xl font-extrabold text-[#059669]">Rp 50.000</span>
+            </div>
+          </div>
+
+          <!-- Tombol Submit Utama -->
+          <button
+            type="submit"
+            class="w-full py-3.5 px-5 rounded-xl bg-[#059669] hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2.5 transition-all cursor-pointer"
+          >
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>Kirim Order &amp; Konfirmasi WhatsApp</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- PENCARIAN, FILTER & TABEL DATA PINJAMAN -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-6 space-y-4">
+      <!-- Bar Pencarian & Filter -->
+      <div class="flex flex-col md:flex-row gap-3">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Cari ID order, nama pemesan, atau nomor WA..."
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 transition-all"
+          />
+        </div>
+
+        <!-- Filter Kategori -->
+        <div class="relative sm:w-56">
+          <i data-lucide="filter" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <select
+            id="filterCategory"
+            class="w-full appearance-none pl-10 pr-9 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium text-slate-700 focus:outline-none focus:bg-white focus:border-emerald-500 transition-all"
+          >
+            <option value="ALL">Semua Kategori</option>
+            <option value="Pinjaman Tunai">Pinjaman Tunai</option>
+            <option value="Pinjaman Usaha">Pinjaman Usaha</option>
+            <option value="Cicilan Barang">Cicilan Barang</option>
+            <option value="Dana Darurat">Dana Darurat</option>
+          </select>
+          <i data-lucide="chevrons-up-down" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+
+        <!-- Tombol Hapus Terpilih -->
+        <button
+          type="button"
+          id="btnDeleteSelected"
+          disabled
+          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-rose-200/70 text-rose-500 cursor-not-allowed disabled:opacity-75"
+        >
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span id="btnDeleteSelectedText">Hapus Terpilih (0)</span>
+        </button>
+      </div>
+
+      <!-- Tabel Data Pinjaman -->
+      <div class="rounded-xl border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto table-scroll">
+          <table class="w-full text-left border-collapse min-w-[740px]">
+            <thead>
+              <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3.5 px-4 w-11 text-center">
+                  <input
+                    type="checkbox"
+                    id="selectAllCheckbox"
+                    title="Pilih Semua"
+                    class="w-4 h-4 rounded border-slate-300 text-emerald-600 accent-emerald-600 cursor-pointer"
+                  />
+                </th>
+                <th class="py-3.5 px-3">ID &amp; PEMESAN</th>
+                <th class="py-3.5 px-3">KATEGORI</th>
+                <th class="py-3.5 px-3">NOMINAL PINJAMAN</th>
+                <th class="py-3.5 px-3">BIAYA / POTONGAN</th>
+                <th class="py-3.5 px-3 text-center">LAMPIRAN</th>
+                <th class="py-3.5 px-4 text-right">AKSI</th>
+              </tr>
+            </thead>
+            <tbody id="loanTableBody" class="divide-y divide-slate-100 text-sm">
+              <!-- Diisi via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyTableState" class="hidden py-12 px-4 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+            <i data-lucide="inbox" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-bold text-slate-700">Tidak ada data pinjaman ditemukan</p>
+          <p class="text-xs text-slate-500 mt-1">Silakan tambah pengajuan order baru di atas atau ubah filter pencarian.</p>
+        </div>
+
+        <!-- Footer Tabel -->
+        <div class="bg-slate-50/70 border-t border-slate-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs text-slate-500">
+          <span id="tableFooterCount">Menampilkan 4 dari 4 data pinjaman</span>
+          <span>Klik pratinjau foto untuk melihat gambar penuh</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="max-w-5xl w-full mx-auto px-4 py-6 sm:px-6 text-center text-xs text-slate-400">
+    <p id="footerBrandText">&copy; 2026 Hapus Data Pinjaman mu &bull; Layanan Manajemen &amp; Penghapusan Data Pinjaman</p>
+  </footer>
+
+  <!-- MODAL 1: PENGATURAN PEMILIK WEB (Mode Admin) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl overflow-hidden animate-slide-up">
+      <div class="bg-[#0F172A] text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="sliders-horizontal" class="w-5 h-5 text-emerald-400"></i>
+          <h3 class="font-bold text-base">Pengaturan Akun &amp; Situs Milik Anda</h3>
+        </div>
+        <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="ownerSettingsForm" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            Nama Situs / Layanan Anda
+          </label>
+          <input
+            type="text"
+            id="settingSiteName"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            Subjudul Layanan
+          </label>
+          <input
+            type="text"
+            id="settingSiteSubtitle"
+            required
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+              Nomor DANA Tujuan
+            </label>
+            <input
+              type="tel"
+              id="settingDanaNumber"
+              required
+              placeholder="08xxxxxxxxxx"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+              Atas Nama DANA
+            </label>
+            <input
+              type="text"
+              id="settingDanaName"
+              required
+              placeholder="Nama Pemilik DANA"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-emerald-500"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            Nomor WhatsApp Konfirmasi Admin
+          </label>
+          <input
+            type="tel"
+            id="settingWaNumber"
+            required
+            placeholder="08xxxxxxxxxx"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-emerald-500"
+          />
+          <p class="text-[11px] text-slate-500 mt-1">
+            Pesan konfirmasi order dari pemesan akan otomatis diarahkan ke nomor WhatsApp ini.
+          </p>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+          <button
+            type="button"
+            onclick="closeSettingsModal()"
+            class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-bold shadow-sm"
+          >
+            Simpan Pengaturan Saya
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PRATINJAU GAMBAR PENUH -->
+  <div id="imagePreviewModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4" onclick="closeImageModal(event)">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl animate-slide-up" onclick="event.stopPropagation()">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+        <div class="min-w-0">
+          <h4 id="modalImageTitle" class="text-sm font-bold truncate">Pratinjau Lampiran</h4>
+          <p id="modalImageSubtitle" class="text-[11px] text-slate-400 truncate"></p>
+        </div>
+        <button type="button" onclick="closeImageModal()" class="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 bg-slate-100 flex items-center justify-center max-h-[75vh] overflow-auto">
+        <img id="modalImageElement" src="" alt="Lampiran Penuh" class="max-w-full max-h-[65vh] rounded-xl shadow-md object-contain bg-white" />
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: KONFIRMASI HAPUS / RESET -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 animate-slide-up">
+      <div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center mb-3.5">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h3 id="confirmModalTitle" class="text-base font-bold text-slate-900">Konfirmasi Tindakan</h3>
+      <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-600 mt-1.5 leading-relaxed">
+        Apakah Anda yakin ingin melanjutkan tindakan ini?
+      </p>
+      <div class="mt-5 flex items-center justify-end gap-2.5">
+        <button
+          type="button"
+          id="btnConfirmCancel"
+          class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          id="btnConfirmProceed"
+          class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm"
+        >
+          Ya, Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI & DATA AWAL
+    // =========================================================================
+    const STORAGE_KEYS = {
+      LOANS: 'hdpm_loans_v1',
+      SETTINGS: 'hdpm_owner_settings_v1',
+      DELETED_COUNT: 'hdpm_deleted_count_v1'
+    };
+
+    const PACKAGES = [
+      { id: 0, nominal: 500000, label: 'Rp 500.000', desc: 'Paket 500 Ribu', fee: 50000, feeLabel: 'Rp 50.000' },
+      { id: 1, nominal: 1500000, label: 'Rp 1.500.000', desc: 'Paket 1 Juta 500 Ribu', fee: 150000, feeLabel: 'Rp 150.000' },
+      { id: 2, nominal: 2500000, label: 'Rp 2.500.000', desc: 'Paket 2 Juta 500 Ribu', fee: 200000, feeLabel: 'Rp 200.000' },
+      { id: 3, nominal: 5000000, label: 'Rp 5.000.000', desc: 'Paket 5 Juta', fee: 350000, feeLabel: 'Rp 350.000' }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      siteName: 'Hapus Data Pinjaman mu',
+      siteSubtitle: 'Layanan Manajemen & Penghapusan Data Pinjaman',
+      danaNumber: '083180323827',
+      danaName: 'Admin Layanan Resmi',
+      waNumber: '083180323827',
+      customized: false
+    };
+
+    // Membuat SVG Data URI sebagai ilustrasi foto catatan lampiran untuk data awal
+    function createSampleNoteSvg(id, name, nominalText) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
+        <rect width="480" height="320" fill="#F8FAFC"/>
+        <rect x="24" y="24" width="432" height="272" rx="16" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+        <rect x="24" y="24" width="432" height="54" rx="16" fill="#0F172A"/>
+        <text x="46" y="57" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#10B981">LAMPIRAN CATATAN ORDER #${id}</text>
+        <text x="46" y="114" font-family="Arial, sans-serif" font-size="14" fill="#64748B">Nama Pemesan:</text>
+        <text x="46" y="138" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#0F172A">${name}</text>
+        <text x="46" y="178" font-family="Arial, sans-serif" font-size="14" fill="#64748B">Nominal Pengajuan Penghapusan:</text>
+        <text x="46" y="204" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#059669">${nominalText}</text>
+        <rect x="46" y="232" width="220" height="34" rx="8" fill="#ECFDF5" stroke="#A7F3D0"/>
+        <text x="60" y="254" font-family="Arial, sans-serif" font-size="13" font-weight="bold" fill="#047857">Status: Dokumen Terverifikasi</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    const INITIAL_LOANS = [
+      {
+        id: 'PJM-101',
+        name: 'Rina Marlina',
+        whatsapp: '081234567890',
+        category: 'Pinjaman Tunai',
+        nominal: 500000,
+        fee: 50000,
+        attachmentUrl: createSampleNoteSvg('PJM-101', 'Rina Marlina', 'Rp 500.000'),
+        proofUrl: ''
+      },
+      {
+        id: 'PJM-102',
+        name: 'Budi Santoso',
+        whatsapp: '081398765432',
+        category: 'Pinjaman Usaha',
+        nominal: 1500000,
+        fee: 150000,
+        attachmentUrl: createSampleNoteSvg('PJM-102', 'Budi Santoso', 'Rp 1.500.000'),
+        proofUrl: ''
+      },
+      {
+        id: 'PJM-103',
+        name: 'Siti Aminah',
+        whatsapp: '085211223344',
+        category: 'Cicilan Barang',
+        nominal: 2500000,
+        fee: 200000,
+        attachmentUrl: createSampleNoteSvg('PJM-103', 'Siti Aminah', 'Rp 2.500.000'),
+        proofUrl: ''
+      },
+      {
+        id: 'PJM-104',
+        name: 'Dedi Kurniawan',
+        whatsapp: '087855667788',
+        category: 'Dana Darurat',
+        nominal: 5000000,
+        fee: 350000,
+        attachmentUrl: createSampleNoteSvg('PJM-104', 'Dedi Kurniawan', 'Rp 5.000.000'),
+        proofUrl: ''
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE APLIKASI
+    // =========================================================================
+    let state = {
+      loans: [],
+      settings: { ...DEFAULT_SETTINGS },
+      selectedIds: new Set(),
+      deletedCount: 0,
+      isAdminMode: false,
+      selectedPackageIndex: 0,
+      uploadedAttachmentDataUrl: '',
+      uploadedAttachmentName: '',
+      uploadedProofDataUrl: '',
+      uploadedProofName: '',
+      searchQuery: '',
+      filterCategory: 'ALL'
+    };
+
+    let confirmCallback = null;
+
+    // =========================================================================
+    // 3. HELPER FORMAT & STORAGE
+    // =========================================================================
+    function formatRupiah(angka) {
+      return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+    }
+
+    function formatWaInternational(phone) {
+      let cleaned = String(phone || '').replace(/\D/g, '');
+      if (cleaned.startsWith('0')) {
+        cleaned = '62' + cleaned.slice(1);
+      } else if (!cleaned.startsWith('62') && cleaned.length > 0) {
+        cleaned = '62' + cleaned;
+      }
+      return cleaned;
+    }
+
+    function loadFromStorage() {
+      try {
+        const savedLoans = localStorage.getItem(STORAGE_KEYS.LOANS);
+        if (savedLoans) {
+          state.loans = JSON.parse(savedLoans);
+        } else {
+          state.loans = [...INITIAL_LOANS];
+          saveLoansToStorage();
+        }
+
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (savedSettings) {
+          state.settings = { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) };
+        }
+
+        const savedDeleted = localStorage.getItem(STORAGE_KEYS.DELETED_COUNT);
+        state.deletedCount = savedDeleted ? parseInt(savedDeleted, 10) || 0 : 0;
+      } catch (e) {
+        console.error('Gagal memuat data lokal:', e);
+        state.loans = [...INITIAL_LOANS];
+      }
+    }
+
+    function saveLoansToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.LOANS, JSON.stringify(state.loans));
+      } catch (e) {
+        showToast('Penyimpanan browser penuh. Gambar besar mungkin tidak tersimpan permanen.', 'warning');
+      }
+    }
+
+    function saveSettingsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function saveDeletedCount() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.DELETED_COUNT, String(state.deletedCount));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    // =========================================================================
+    // 4. NOTIFIKASI TOAST & MODAL KONFIRMASI
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-slate-900 text-white border-emerald-500',
+        error: 'bg-rose-950 text-white border-rose-500',
+        warning: 'bg-amber-950 text-white border-amber-500',
+        info: 'bg-blue-950 text-white border-blue-400'
+      };
+
+      const iconNames = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        warning: 'alert-triangle',
+        info: 'info'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs sm:text-sm font-medium animate-slide-up ${styles[type] || styles.success}`;
+      toast.innerHTML = `
+        <i data-lucide="${iconNames[type] || 'check-circle-2'}" class="w-4 h-4 shrink-0 text-emerald-400"></i>
+        <span class="flex-1 leading-snug">${message}</span>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons({ nodes: [toast] });
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.2s ease';
+        setTimeout(() => toast.remove(), 220);
+      }, 3200);
+    }
+
+    function openConfirmModal(title, message, onProceed) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      confirmCallback = onProceed;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    // =========================================================================
+    // 5. RENDER UI & SINKRONISASI DATA
+    // =========================================================================
+    function applyOwnerSettingsUI() {
+      const s = state.settings;
+      document.title = `${s.siteName} - ${s.siteSubtitle}`;
+      document.getElementById('headerBrandTitle').textContent = s.siteName;
+      document.getElementById('headerBrandSubtitle').textContent = s.siteSubtitle;
+      document.getElementById('heroTitle').textContent = s.siteName;
+      document.getElementById('footerBrandText').textContent = `© 2026 ${s.siteName} • ${s.siteSubtitle}`;
+
+      document.getElementById('displayDanaNumber').textContent = s.danaNumber;
+      document.getElementById('displayDanaOwnerName').textContent = `A/N ${s.danaName}`;
+      document.getElementById('displayWaTargetNumber').textContent = s.waNumber;
+
+      const ownerBadge = document.getElementById('ownerBadge');
+      if (s.customized) {
+        ownerBadge.classList.remove('hidden');
+      } else {
+        ownerBadge.classList.add('hidden');
+      }
+    }
+
+    function updateStatistics() {
+      const totalData = state.loans.length;
+      const totalNominal = state.loans.reduce((sum, item) => sum + Number(item.nominal || 0), 0);
+      const totalBiaya = state.loans.reduce((sum, item) => sum + Number(item.fee || 0), 0);
+      const selectedCount = state.selectedIds.size;
+
+      document.getElementById('statTotalData').textContent = totalData;
+      document.getElementById('statTotalNominal').textContent = formatRupiah(totalNominal);
+      document.getElementById('statTotalBiaya').textContent = formatRupiah(totalBiaya);
+      document.getElementById('statSelectedDeleted').textContent = `${selectedCount} / ${state.deletedCount}`;
+
+      // Update tombol Hapus Terpilih
+      const btnDeleteSelected = document.getElementById('btnDeleteSelected');
+      const btnDeleteSelectedText = document.getElementById('btnDeleteSelectedText');
+      btnDeleteSelectedText.textContent = `Hapus Terpilih (${selectedCount})`;
+
+      if (selectedCount > 0) {
+        btnDeleteSelected.disabled = false;
+        btnDeleteSelected.className = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-rose-600 hover:bg-rose-700 text-white shadow-xs cursor-pointer active:scale-95';
+      } else {
+        btnDeleteSelected.disabled = true;
+        btnDeleteSelected.className = 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-rose-200/70 text-rose-500 cursor-not-allowed';
+      }
+    }
+
+    function getCategoryBadgeClass(category) {
+      switch (category) {
+        case 'Pinjaman Tunai':
+          return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        case 'Pinjaman Usaha':
+          return 'bg-sky-50 text-sky-700 border-sky-200';
+        case 'Cicilan Barang':
+          return 'bg-amber-50 text-amber-700 border-amber-200';
+        case 'Dana Darurat':
+          return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        default:
+          return 'bg-slate-100 text-slate-700 border-slate-200';
+      }
+    }
+
+    function getFilteredLoans() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return state.loans.filter((item) => {
+        const matchCategory = state.filterCategory === 'ALL' || item.category === state.filterCategory;
+        const matchQuery =
+          !q ||
+          item.id.toLowerCase().includes(q) ||
+          item.name.toLowerCase().includes(q) ||
+          item.whatsapp.toLowerCase().includes(q);
+        return matchCategory && matchQuery;
+      });
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('loanTableBody');
+      const emptyState = document.getElementById('emptyTableState');
+      const filtered = getFilteredLoans();
+
+      document.getElementById('tableFooterCount').textContent = `Menampilkan ${filtered.length} dari ${state.loans.length} data pinjaman`;
+
+      // Update checkbox "Pilih Semua"
+      const selectAllCb = document.getElementById('selectAllCheckbox');
+      if (filtered.length > 0 && filtered.every((item) => state.selectedIds.has(item.id))) {
+        selectAllCb.checked = true;
+        selectAllCb.indeterminate = false;
+      } else if (filtered.some((item) => state.selectedIds.has(item.id))) {
+        selectAllCb.checked = false;
+        selectAllCb.indeterminate = true;
+      } else {
+        selectAllCb.checked = false;
+        selectAllCb.indeterminate = false;
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        updateStatistics();
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      tbody.innerHTML = filtered
+        .map((item) => {
+          const isChecked = state.selectedIds.has(item.id);
+          const badgeClass = getCategoryBadgeClass(item.category);
+          const hasProof = Boolean(item.proofUrl);
+
+          return `
+            <tr class="hover:bg-slate-50/90 transition-colors ${isChecked ? 'bg-emerald-50/30' : ''}">
+              <td class="py-3.5 px-4 text-center">
+                <input
+                  type="checkbox"
+                  data-id="${item.id}"
+                  ${isChecked ? 'checked' : ''}
+                  onchange="toggleRowSelect('${item.id}')"
+                  class="w-4 h-4 rounded border-slate-300 text-emerald-600 accent-emerald-600 cursor-pointer"
+                />
+              </td>
+              <td class="py-3.5 px-3">
+                <p class="font-bold text-slate-900 leading-snug">${escapeHtml(item.name)}</p>
+                <p class="text-xs text-slate-500 mt-0.5 font-mono">
+                  <span class="font-semibold text-slate-600">${escapeHtml(item.id)}</span> &bull; ${escapeHtml(item.whatsapp)}
+                </p>
+              </td>
+              <td class="py-3.5 px-3">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${badgeClass}">
+                  ${escapeHtml(item.category)}
+                </span>
+              </td>
+              <td class="py-3.5 px-3 font-bold text-slate-900 whitespace-nowrap">
+                ${formatRupiah(item.nominal)}
+              </td>
+              <td class="py-3.5 px-3 font-bold text-emerald-600 whitespace-nowrap">
+                ${formatRupiah(item.fee)}
+              </td>
+              <td class="py-3.5 px-3 text-center">
+                <div class="inline-flex items-center justify-center gap-1.5">
+                  <button
+                    type="button"
+                    onclick="previewLoanImage('${item.id}', 'attachment')"
+                    title="Lihat Lampiran Order"
+                    class="group relative w-10 h-10 rounded-lg border border-slate-200 overflow-hidden bg-slate-100 hover:border-emerald-500 transition-all shadow-2xs"
+                  >
+                    <img src="${item.attachmentUrl}" alt="Lampiran ${escapeHtml(item.id)}" class="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+                  </button>
+                  ${
+                    hasProof
+                      ? `<button
+                          type="button"
+                          onclick="previewLoanImage('${item.id}', 'proof')"
+                          title="Lihat Bukti Transfer"
+                          class="group relative w-10 h-10 rounded-lg border border-sky-200 overflow-hidden bg-sky-50 hover:border-sky-500 transition-all shadow-2xs"
+                        >
+                          <img src="${item.proofUrl}" alt="Bukti Transfer ${escapeHtml(item.id)}" class="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+                        </button>`
+                      : ''
+                  }
+                </div>
+              </td>
+              <td class="py-3.5 px-4 text-right">
+                <button
+                  type="button"
+                  onclick="deleteSingleRow('${item.id}')"
+                  title="Hapus Data ${escapeHtml(item.id)}"
+                  class="inline-flex items-center justify-center p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+                >
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      lucide.createIcons({ nodes: [tbody] });
+      updateStatistics();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 6. INTERAKSI PAKET, UPLOAD FILE & SALIN DANA
+    // =========================================================================
+    function selectPackage(index) {
+      state.selectedPackageIndex = Number(index);
+      const pkg = PACKAGES[state.selectedPackageIndex];
+
+      // Update gaya visual radio card
+      const cards = document.querySelectorAll('.package-card');
+      cards.forEach((card, idx) => {
+        const radio = card.querySelector('input[type="radio"]');
+        if (idx === state.selectedPackageIndex) {
+          radio.checked = true;
+          card.className = 'package-card cursor-pointer relative flex items-center justify-between p-4 rounded-xl border-2 border-emerald-500 bg-emerald-50/40 transition-all';
+        } else {
+          radio.checked = false;
+          card.className = 'package-card cursor-pointer relative flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-slate-50 transition-all';
+        }
+      });
+
+      // Update nominal di kartu DANA dan ringkasan bawah
+      document.getElementById('displayTransferAmount').textContent = pkg.feeLabel;
+      document.getElementById('summaryNominalPinjaman').textContent = pkg.label;
+      document.getElementById('summaryBiayaPotongan').textContent = pkg.feeLabel;
+    }
+
+    function readImageAsDataUrl(file, callback) {
+      if (!file) return;
+      const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+      if (!validTypes.includes(file.type)) {
+        showToast('Format file harus JPG, PNG, atau WEBP.', 'error');
+        return;
+      }
+      if (file.size > 4 * 1024 * 1024) {
+        showToast('Ukuran gambar maksimal 4MB.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => callback(e.target.result, file.name);
+      reader.readAsDataURL(file);
+    }
+
+    function setAttachmentFile(file) {
+      readImageAsDataUrl(file, (dataUrl, fileName) => {
+        state.uploadedAttachmentDataUrl = dataUrl;
+        state.uploadedAttachmentName = fileName;
+
+        document.getElementById('attachmentPlaceholder').classList.add('hidden');
+        document.getElementById('attachmentPreviewContainer').classList.remove('hidden');
+        document.getElementById('attachmentPreviewImg').src = dataUrl;
+        document.getElementById('attachmentFileName').textContent = fileName;
+        document.getElementById('attachmentCountLabel').textContent = '1 foto dipilih';
+      });
+    }
+
+    function clearAttachmentFile(e) {
+      if (e) e.stopPropagation();
+      state.uploadedAttachmentDataUrl = '';
+      state.uploadedAttachmentName = '';
+      document.getElementById('inputAttachmentFile').value = '';
+      document.getElementById('attachmentPlaceholder').classList.remove('hidden');
+      document.getElementById('attachmentPreviewContainer').classList.add('hidden');
+      document.getElementById('attachmentPreviewImg').src = '';
+      document.getElementById('attachmentCountLabel').textContent = '0 foto dipilih';
+    }
+
+    function setProofFile(file) {
+      readImageAsDataUrl(file, (dataUrl, fileName) => {
+        state.uploadedProofDataUrl = dataUrl;
+        state.uploadedProofName = fileName;
+
+        document.getElementById('proofFileName').textContent = fileName;
+        const thumbBox = document.getElementById('proofThumbBox');
+        thumbBox.innerHTML = `<img src="${dataUrl}" alt="Bukti Transfer" class="w-full h-full object-cover" />`;
+        document.getElementById('btnRemoveProof').classList.remove('hidden');
+      });
+    }
+
+    function clearProofFile() {
+      state.uploadedProofDataUrl = '';
+      state.uploadedProofName = '';
+      document.getElementById('inputProofFile').value = '';
+      document.getElementById('proofFileName').textContent = 'Unggah gambar bukti transfer...';
+      const thumbBox = document.getElementById('proofThumbBox');
+      thumbBox.innerHTML = `<i data-lucide="cloud-upload" class="w-5 h-5"></i>`;
+      lucide.createIcons({ nodes: [thumbBox] });
+      document.getElementById('btnRemoveProof').classList.add('hidden');
+    }
+
+    function copyDanaNumber() {
+      const number = state.settings.danaNumber;
+      const tempInput = document.createElement('input');
+      tempInput.value = number;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      tempInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast(`Nomor DANA ${number} berhasil disalin!`, 'success');
+      } catch (err) {
+        showToast('Gagal menyalin nomor DANA.', 'error');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // =========================================================================
+    // 7. SUBMIT ORDER & KONFIRMASI WHATSAPP
+    // =========================================================================
+    function generateNextOrderId() {
+      let maxNum = 100;
+      state.loans.forEach((item) => {
+        const match = item.id.match(/PJM-(\d+)/i);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (num > maxNum) maxNum = num;
+        }
+      });
+      return `PJM-${maxNum + 1}`;
+    }
+
+    function handleOrderSubmit(e) {
+      e.preventDefault();
+
+      const nama = document.getElementById('inputNama').value.trim();
+      const wa = document.getElementById('inputWa').value.trim();
+      const kategori = document.getElementById('inputKategori').value;
+      const pkg = PACKAGES[state.selectedPackageIndex];
+      const openWaChecked = document.getElementById('checkOpenWa').checked;
+
+      if (!nama) {
+        showToast('Harap isi Nama Pemesan terlebih dahulu.', 'error');
+        document.getElementById('inputNama').focus();
+        return;
+      }
+      if (!wa || wa.replace(/\D/g, '').length < 9) {
+        showToast('Harap masukkan Nomor WhatsApp yang valid.', 'error');
+        document.getElementById('inputWa').focus();
+        return;
+      }
+      if (!state.uploadedAttachmentDataUrl) {
+        showToast('Harap unggah foto lampiran order terlebih dahulu.', 'error');
+        return;
+      }
+
+      const newId = generateNextOrderId();
+      const newOrder = {
+        id: newId,
+        name: nama,
+        whatsapp: wa,
+        category: kategori,
+        nominal: pkg.nominal,
+        fee: pkg.fee,
+        attachmentUrl: state.uploadedAttachmentDataUrl,
+        proofUrl: state.uploadedProofDataUrl || ''
+      };
+
+      state.loans.unshift(newOrder);
+      saveLoansToStorage();
+      renderTable();
+
+      showToast(`Order ${newId} atas nama ${nama} berhasil disimpan!`, 'success');
+
+      // Reset form input
+      document.getElementById('inputNama').value = '';
+      document.getElementById('inputWa').value = '';
+      clearAttachmentFile();
+      clearProofFile();
+
+      // Buka WhatsApp jika dicentang
+      if (openWaChecked) {
+        const targetWa = formatWaInternational(state.settings.waNumber);
+        const textLines = [
+          `Halo Admin *${state.settings.siteName}*, saya ingin konfirmasi pengajuan penghapusan data pinjaman:`,
+          ``,
+          `• *ID Order:* ${newId}`,
+          `• *Nama Pemesan:* ${nama}`,
+          `• *No. WhatsApp:* ${wa}`,
+          `• *Kategori:* ${kategori}`,
+          `• *Nominal Pinjaman:* ${pkg.label}`,
+          `• *Biaya / Potongan:* ${pkg.feeLabel}`,
+          `• *Transfer DANA ke:* ${state.settings.danaNumber} (${state.settings.danaName})`,
+          `• *Bukti Transfer:* ${newOrder.proofUrl ? 'Sudah dilampirkan di sistem' : 'Menyusul / Konfirmasi chat'}`,
+          ``,
+          `Mohon segera diproses. Terima kasih!`
+        ];
+        const waUrl = `https://wa.me/${targetWa}?text=${encodeURIComponent(textLines.join('\n'))}`;
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    // =========================================================================
+    // 8. AKSI TABEL (PILIH, HAPUS, PRATINJAU, RESET)
+    // =========================================================================
+    function toggleRowSelect(id) {
+      if (state.selectedIds.has(id)) {
+        state.selectedIds.delete(id);
+      } else {
+        state.selectedIds.add(id);
+      }
+      renderTable();
+    }
+
+    function toggleSelectAll(checked) {
+      const filtered = getFilteredLoans();
+      if (checked) {
+        filtered.forEach((item) => state.selectedIds.add(item.id));
+      } else {
+        filtered.forEach((item) => state.selectedIds.delete(item.id));
+      }
+      renderTable();
+    }
+
+    function deleteSingleRow(id) {
+      const target = state.loans.find((item) => item.id === id);
+      if (!target) return;
+
+      openConfirmModal(
+        'Hapus Data Pinjaman?',
+        `Data order ${target.id} (${target.name}) sebesar ${formatRupiah(target.nominal)} akan dihapus secara permanen dari daftar.`,
+        () => {
+          state.loans = state.loans.filter((item) => item.id !== id);
+          state.selectedIds.delete(id);
+          state.deletedCount += 1;
+          saveLoansToStorage();
+          saveDeletedCount();
+          renderTable();
+          showToast(`Data ${id} berhasil dihapus.`, 'success');
+        }
+      );
+    }
+
+    function deleteSelectedRows() {
+      const count = state.selectedIds.size;
+      if (count === 0) return;
+
+      openConfirmModal(
+        `Hapus ${count} Data Terpilih?`,
+        `Sebanyak ${count} data pinjaman yang dicentang akan dihapus secara permanen.`,
+        () => {
+          state.loans = state.loans.filter((item) => !state.selectedIds.has(item.id));
+          state.deletedCount += count;
+          state.selectedIds.clear();
+          saveLoansToStorage();
+          saveDeletedCount();
+          renderTable();
+          showToast(`${count} data terpilih berhasil dihapus.`, 'success');
+        }
+      );
+    }
+
+    function deleteAllRows() {
+      if (state.loans.length === 0) {
+        showToast('Semua data sudah kosong.', 'info');
+        return;
+      }
+
+      const total = state.loans.length;
+      openConfirmModal(
+        'Hapus Semua Data Pinjaman?',
+        `Tindakan ini akan menghapus seluruh ${total} data pinjaman yang ada di daftar saat ini.`,
+        () => {
+          state.deletedCount += total;
+          state.loans = [];
+          state.selectedIds.clear();
+          saveLoansToStorage();
+          saveDeletedCount();
+          renderTable();
+          showToast('Seluruh data pinjaman berhasil dibersihkan.', 'success');
+        }
+      );
+    }
+
+    function resetSampleData() {
+      openConfirmModal(
+        'Muat Ulang Data Contoh Awal?',
+        'Daftar tabel akan dikembalikan ke 4 data contoh awal (PJM-101 s/d PJM-104) dan penghitung dihapus direset ke 0.',
+        () => {
+          state.loans = [...INITIAL_LOANS];
+          state.selectedIds.clear();
+          state.deletedCount = 0;
+          saveLoansToStorage();
+          saveDeletedCount();
+          renderTable();
+          showToast('Data contoh awal berhasil dimuat ulang.', 'success');
+        }
+      );
+    }
+
+    function previewLoanImage(id, type) {
+      const item = state.loans.find((l) => l.id === id);
+      if (!item) return;
+
+      const isProof = type === 'proof';
+      const imgUrl = isProof ? item.proofUrl : item.attachmentUrl;
+      if (!imgUrl) return;
+
+      document.getElementById('modalImageTitle').textContent = isProof
+        ? `Bukti Transfer • ${item.id} (${item.name})`
+        : `Lampiran Order • ${item.id} (${item.name})`;
+      document.getElementById('modalImageSubtitle').textContent = `${item.category} • Nominal ${formatRupiah(item.nominal)} • Biaya ${formatRupiah(item.fee)}`;
+      document.getElementById('modalImageElement').src = imgUrl;
+      document.getElementById('imagePreviewModal').classList.remove('hidden');
+    }
+
+    function closeImageModal() {
+      document.getElementById('imagePreviewModal').classList.add('hidden');
+      document.getElementById('modalImageElement').src = '';
+    }
+
+    // =========================================================================
+    // 9. MODE ADMIN & PENGATURAN PEMILIK SITUS
+    // =========================================================================
+    function toggleAdminMode() {
+      state.isAdminMode = !state.isAdminMode;
+
+      const btn = document.getElementById('btnToggleAdmin');
+      const text = document.getElementById('textAdminMode');
+      const banner = document.getElementById('ownerAdminBanner');
+      const btnSettings = document.getElementById('btnOpenSettings');
+
+      if (state.isAdminMode) {
+        btn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 bg-amber-500 text-slate-950 border-amber-400 shadow-sm active:scale-95';
+        text.textContent = 'Mode Admin Aktif';
+        banner.classList.remove('hidden');
+        btnSettings.classList.remove('hidden');
+        showToast('Mode Admin aktif. Anda dapat mengatur nomor DANA & WhatsApp milik Anda.', 'info');
+      } else {
+        btn.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all duration-200 bg-amber-500/10 text-amber-300 border-amber-500/40 hover:bg-amber-500/20 active:scale-95';
+        text.textContent = 'Mode Admin';
+        banner.classList.add('hidden');
+        btnSettings.classList.add('hidden');
+        showToast('Kembali ke tampilan mode pengguna standar.', 'info');
+      }
+    }
+
+    function openSettingsModal() {
+      const s = state.settings;
+      document.getElementById('settingSiteName').value = s.siteName;
+      document.getElementById('settingSiteSubtitle').value = s.siteSubtitle;
+      document.getElementById('settingDanaNumber').value = s.danaNumber;
+      document.getElementById('settingDanaName').value = s.danaName;
+      document.getElementById('settingWaNumber').value = s.waNumber;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function handleSaveOwnerSettings(e) {
+      e.preventDefault();
+      state.settings = {
+        siteName: document.getElementById('settingSiteName').value.trim() || DEFAULT_SETTINGS.siteName,
+        siteSubtitle: document.getElementById('settingSiteSubtitle').value.trim() || DEFAULT_SETTINGS.siteSubtitle,
+        danaNumber: document.getElementById('settingDanaNumber').value.trim() || DEFAULT_SETTINGS.danaNumber,
+        danaName: document.getElementById('settingDanaName').value.trim() || DEFAULT_SETTINGS.danaName,
+        waNumber: document.getElementById('settingWaNumber').value.trim() || DEFAULT_SETTINGS.waNumber,
+        customized: true
+      };
+
+      saveSettingsToStorage();
+      applyOwnerSettingsUI();
+      closeSettingsModal();
+      showToast('Pengaturan situs & nomor rekening/WA milik Anda berhasil disimpan!', 'success');
+    }
+
+    // =========================================================================
+    // 10. INISIALISASI EVENT LISTENERS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      applyOwnerSettingsUI();
+      selectPackage(0);
+      renderTable();
+      lucide.createIcons();
+
+      // Radio paket skema
+      document.querySelectorAll('input[name="paketSkema"]').forEach((radio) => {
+        radio.addEventListener('change', (e) => selectPackage(e.target.value));
+      });
+
+      // Dropzone & File Lampiran Order
+      const dropzone = document.getElementById('dropzoneAttachment');
+      const inputAttachment = document.getElementById('inputAttachmentFile');
+
+      dropzone.addEventListener('click', () => inputAttachment.click());
+      inputAttachment.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) setAttachmentFile(e.target.files[0]);
+      });
+
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-emerald-500', 'bg-emerald-50/40');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-emerald-500', 'bg-emerald-50/40');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-emerald-500', 'bg-emerald-50/40');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          setAttachmentFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      document.getElementById('btnRemoveAttachment').addEventListener('click', clearAttachmentFile);
+
+      // Bukti Transfer Opsional
+      const inputProof = document.getElementById('inputProofFile');
+      document.getElementById('btnSelectProof').addEventListener('click', () => inputProof.click());
+      inputProof.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) setProofFile(e.target.files[0]);
+      });
+      document.getElementById('btnRemoveProof').addEventListener('click', clearProofFile);
+
+      // Tombol Salin Nomor DANA
+      document.getElementById('btnCopyDana').addEventListener('click', copyDanaNumber);
+
+      // Submit Form Order
+      document.getElementById('orderForm').addEventListener('submit', handleOrderSubmit);
+
+      // Pencarian & Filter Tabel
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderTable();
+      });
+      document.getElementById('filterCategory').addEventListener('change', (e) => {
+        state.filterCategory = e.target.value;
+        renderTable();
+      });
+
+      // Checkbox Select All & Hapus
+      document.getElementById('selectAllCheckbox').addEventListener('change', (e) => {
+        toggleSelectAll(e.target.checked);
+      });
+      document.getElementById('btnDeleteSelected').addEventListener('click', deleteSelectedRows);
+      document.getElementById('btnDeleteAll').addEventListener('click', deleteAllRows);
+      document.getElementById('btnResetData').addEventListener('click', resetSampleData);
+
+      // Mode Admin & Pengaturan Pemilik
+      document.getElementById('btnToggleAdmin').addEventListener('click', toggleAdminMode);
+      document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+      document.getElementById('ownerSettingsForm').addEventListener('submit', handleSaveOwnerSettings);
+
+      // Modal Konfirmasi
+      document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmModal);
+      document.getElementById('btnConfirmProceed').addEventListener('click', () => {
+        if (typeof confirmCallback === 'function') confirmCallback();
+        closeConfirmModal();
+      });
+    });
+  </script>
+</body>
+</html>
